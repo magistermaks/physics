@@ -1,56 +1,41 @@
-//--------------------------------------------------------------------------------------------------
-/**
-@file	q3Island.cpp
+//	Copyright (c) 2014 Randy Gaul http://www.randygaul.net
+//
+//	This software is provided 'as-is', without any express or implied
+//	warranty. In no event will the authors be held liable for any damages
+//	arising from the use of this software.
+//
+//	Permission is granted to anyone to use this software for any purpose,
+//	including commercial applications, and to alter it and redistribute it
+//	freely, subject to the following restrictions:
+//	  1. The origin of this software must not be misrepresented; you must not
+//	     claim that you wrote the original software. If you use this software
+//	     in a product, an acknowledgment in the product documentation would be
+//	     appreciated but is not required.
+//	  2. Altered source versions must be plainly marked as such, and must not
+//	     be misrepresented as being the original software.
+//	  3. This notice may not be removed or altered from any source distribution.
 
-@author	Randy Gaul
-@date	10/10/2014
+#include "q3Island.hpp"
+#include "../broadphase/q3BroadPhase.hpp"
+#include "../common/q3Memory.hpp"
+#include "../common/q3Settings.hpp"
+#include "q3Body.hpp"
+#include "q3Contact.hpp"
+#include "q3ContactSolver.hpp"
 
-	Copyright (c) 2014 Randy Gaul http://www.randygaul.net
-
-	This software is provided 'as-is', without any express or implied
-	warranty. In no event will the authors be held liable for any damages
-	arising from the use of this software.
-
-	Permission is granted to anyone to use this software for any purpose,
-	including commercial applications, and to alter it and redistribute it
-	freely, subject to the following restrictions:
-	  1. The origin of this software must not be misrepresented; you must not
-	     claim that you wrote the original software. If you use this software
-	     in a product, an acknowledgment in the product documentation would be
-	     appreciated but is not required.
-	  2. Altered source versions must be plainly marked as such, and must not
-	     be misrepresented as being the original software.
-	  3. This notice may not be removed or altered from any source distribution.
-*/
-//--------------------------------------------------------------------------------------------------
-
-#include "q3Island.h"
-#include "q3Body.h"
-#include "../common/q3Memory.h"
-#include "q3ContactSolver.h"
-#include "../common/q3Settings.h"
-#include "../broadphase/q3BroadPhase.h"
-#include "q3Contact.h"
-
-//--------------------------------------------------------------------------------------------------
-// q3Island
-//--------------------------------------------------------------------------------------------------
-void q3Island::Solve( )
-{
+void q3Island::Solve() {
 	// Apply gravity
 	// Integrate velocities and create state buffers, calculate world inertia
-	for ( i32 i = 0 ; i < m_bodyCount; ++i )
-	{
-		q3Body *body = m_bodies[ i ];
-		q3VelocityState *v = m_velocities + i;
+	for (i32 i = 0; i < m_bodyCount; ++i) {
+		q3Body* body = m_bodies[i];
+		q3VelocityState* v = m_velocities + i;
 
-		if ( body->m_flags & q3Body::eDynamic )
-		{
-			body->ApplyLinearForce( m_gravity * body->m_gravityScale );
+		if (body->m_flags & q3Body::eDynamic) {
+			body->ApplyLinearForce(m_gravity * body->m_gravityScale);
 
 			// Calculate world space intertia tensor
 			q3Mat3 r = body->m_tx.rotation;
-			body->m_invInertiaWorld = r * body->m_invInertiaModel * q3Transpose( r );
+			body->m_invInertiaWorld = r * body->m_invInertiaModel * q3Transpose(r);
 
 			// Integrate velocity
 			body->m_linearVelocity += (body->m_force * body->m_invMass) * m_dt;
@@ -64,8 +49,8 @@ void q3Island::Solve( )
 			// v2 = exp(-c * dt) * v1
 			// Pade approximation:
 			// v2 = v1 * 1 / (1 + c * dt)
-			body->m_linearVelocity *= r32( 1.0 ) / (r32( 1.0 ) + m_dt * body->m_linearDamping);
-			body->m_angularVelocity *= r32( 1.0 ) / (r32( 1.0 ) + m_dt * body->m_angularDamping);
+			body->m_linearVelocity *= 1.0f / (1.0f + m_dt * body->m_linearDamping);
+			body->m_angularVelocity *= 1.0f / (1.0f + m_dt * body->m_angularDamping);
 		}
 
 		v->v = body->m_linearVelocity;
@@ -75,23 +60,22 @@ void q3Island::Solve( )
 	// Create contact solver, pass in state buffers, create buffers for contacts
 	// Initialize velocity constraint for normal + friction and warm start
 	q3ContactSolver contactSolver;
-	contactSolver.Initialize( this );
-	contactSolver.PreSolve( m_dt );
+	contactSolver.Initialize(this);
+	contactSolver.PreSolve(m_dt);
 
 	// Solve contacts
-	for ( i32 i = 0; i < m_iterations; ++i )
-		contactSolver.Solve( );
+	for (i32 i = 0; i < m_iterations; ++i)
+		contactSolver.Solve();
 
-	contactSolver.ShutDown( );
+	contactSolver.ShutDown();
 
 	// Copy back state buffers
 	// Integrate positions
-	for ( i32 i = 0 ; i < m_bodyCount; ++i )
-	{
-		q3Body *body = m_bodies[ i ];
-		q3VelocityState *v = m_velocities + i;
+	for (i32 i = 0; i < m_bodyCount; ++i) {
+		q3Body* body = m_bodies[i];
+		q3VelocityState* v = m_velocities + i;
 
-		if ( body->m_flags & q3Body::eStatic )
+		if (body->m_flags & q3Body::eStatic)
 			continue;
 
 		body->m_linearVelocity = v->v;
@@ -99,37 +83,33 @@ void q3Island::Solve( )
 
 		// Integrate position
 		body->m_worldCenter += body->m_linearVelocity * m_dt;
-		body->m_q.Integrate( body->m_angularVelocity, m_dt );
-		body->m_q = q3Normalize( body->m_q );
-		body->m_tx.rotation = body->m_q.ToMat3( );
+		body->m_q.Integrate(body->m_angularVelocity, m_dt);
+		body->m_q = q3Normalize(body->m_q);
+		body->m_tx.rotation = body->m_q.ToMat3();
 	}
 
-	if ( m_allowSleep )
-	{
+	if (m_allowSleep) {
 		// Find minimum sleep time of the entire island
 		f32 minSleepTime = Q3_R32_MAX;
-		for ( i32 i = 0; i < m_bodyCount; ++i )
-		{
-			q3Body* body = m_bodies[ i ];
+		for (i32 i = 0; i < m_bodyCount; ++i) {
+			q3Body* body = m_bodies[i];
 
-			if ( body->m_flags & q3Body::eStatic )
+			if (body->m_flags & q3Body::eStatic)
 				continue;
 
-			const r32 sqrLinVel = q3Dot( body->m_linearVelocity, body->m_linearVelocity );
-			const r32 cbAngVel = q3Dot( body->m_angularVelocity, body->m_angularVelocity );
-			const r32 linTol = Q3_SLEEP_LINEAR;
-			const r32 angTol = Q3_SLEEP_ANGULAR;
+			const f32 sqrLinVel = q3Dot(body->m_linearVelocity, body->m_linearVelocity);
+			const f32 cbAngVel = q3Dot(body->m_angularVelocity, body->m_angularVelocity);
+			const f32 linTol = Q3_SLEEP_LINEAR;
+			const f32 angTol = Q3_SLEEP_ANGULAR;
 
-			if ( sqrLinVel > linTol || cbAngVel > angTol )
-			{
-				minSleepTime = r32( 0.0 );
-				body->m_sleepTime = r32( 0.0 );
+			if (sqrLinVel > linTol || cbAngVel > angTol) {
+				minSleepTime = 0.0f;
+				body->m_sleepTime = 0.0f;
 			}
 
-			else
-			{
+			else {
 				body->m_sleepTime += m_dt;
-				minSleepTime = q3Min( minSleepTime, body->m_sleepTime );
+				minSleepTime = q3Min(minSleepTime, body->m_sleepTime);
 			}
 		}
 
@@ -137,40 +117,32 @@ void q3Island::Solve( )
 		// is below the threshold. If the minimum sleep time reaches below the
 		// sleeping threshold, the entire island will be reformed next step
 		// and sleep test will be tried again.
-		if ( minSleepTime > Q3_SLEEP_TIME )
-		{
-			for ( i32 i = 0; i < m_bodyCount; ++i )
-				m_bodies[ i ]->SetToSleep( );
+		if (minSleepTime > Q3_SLEEP_TIME) {
+			for (i32 i = 0; i < m_bodyCount; ++i)
+				m_bodies[i]->SetToSleep();
 		}
 	}
 }
 
-//--------------------------------------------------------------------------------------------------
-void q3Island::Add( q3Body *body )
-{
-	assert( m_bodyCount < m_bodyCapacity );
+void q3Island::Add(q3Body* body) {
+	assert(m_bodyCount < m_bodyCapacity);
 
 	body->m_islandIndex = m_bodyCount;
 
-	m_bodies[ m_bodyCount++ ] = body;
+	m_bodies[m_bodyCount++] = body;
 }
 
-//--------------------------------------------------------------------------------------------------
-void q3Island::Add( q3ContactConstraint *contact )
-{
-	assert( m_contactCount < m_contactCapacity );
+void q3Island::Add(q3ContactConstraint* contact) {
+	assert(m_contactCount < m_contactCapacity);
 
-	m_contacts[ m_contactCount++ ] = contact;
+	m_contacts[m_contactCount++] = contact;
 }
 
-//--------------------------------------------------------------------------------------------------
-void q3Island::Initialize( )
-{
-	for ( i32 i = 0; i < m_contactCount; ++i )
-	{
-		q3ContactConstraint *cc = m_contacts[ i ];
+void q3Island::Initialize() {
+	for (i32 i = 0; i < m_contactCount; ++i) {
+		q3ContactConstraint* cc = m_contacts[i];
 
-		q3ContactConstraintState *c = m_contactStates + i;
+		q3ContactConstraintState* c = m_contactStates + i;
 
 		c->centerA = cc->bodyA->m_worldCenter;
 		c->centerB = cc->bodyB->m_worldCenter;
@@ -183,20 +155,19 @@ void q3Island::Initialize( )
 		c->indexA = cc->bodyA->m_islandIndex;
 		c->indexB = cc->bodyB->m_islandIndex;
 		c->normal = cc->manifold.normal;
-		c->tangentVectors[ 0 ] = cc->manifold.tangentVectors[ 0 ];
-		c->tangentVectors[ 1 ] = cc->manifold.tangentVectors[ 1 ];
+		c->tangentVectors[0] = cc->manifold.tangentVectors[0];
+		c->tangentVectors[1] = cc->manifold.tangentVectors[1];
 		c->contactCount = cc->manifold.contactCount;
 
-		for ( i32 j = 0; j < c->contactCount; ++j )
-		{
-			q3ContactState *s = c->contacts + j;
-			q3Contact *cp = cc->manifold.contacts + j;
+		for (i32 j = 0; j < c->contactCount; ++j) {
+			q3ContactState* s = c->contacts + j;
+			q3Contact* cp = cc->manifold.contacts + j;
 			s->ra = cp->position - c->centerA;
 			s->rb = cp->position - c->centerB;
 			s->penetration = cp->penetration;
 			s->normalImpulse = cp->normalImpulse;
-			s->tangentImpulse[ 0 ] = cp->tangentImpulse[ 0 ];
-			s->tangentImpulse[ 1 ] = cp->tangentImpulse[ 1 ];
+			s->tangentImpulse[0] = cp->tangentImpulse[0];
+			s->tangentImpulse[1] = cp->tangentImpulse[1];
 		}
 	}
 }

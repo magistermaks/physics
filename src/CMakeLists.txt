@@ -4,9 +4,9 @@ set(qu3e_broadphase_srcs
 )
 
 set(qu3e_broadphase_hdrs
-	broadphase/q3BroadPhase.h
-	broadphase/q3DynamicAABBTree.h
-	broadphase/q3DynamicAABBTree.inl
+	broadphase/q3BroadPhase.hpp
+	broadphase/q3DynamicAABBTree.hpp
+	broadphase/q3DynamicAABBTree.inl.hpp
 )
 
 set(qu3e_collision_srcs
@@ -15,9 +15,9 @@ set(qu3e_collision_srcs
 )
 
 set(qu3e_collision_hdrs
-	collision/q3Box.h
-	collision/q3Box.inl
-	collision/q3Collide.h
+	collision/q3Box.hpp
+	collision/q3Box.inl.hpp
+	collision/q3Collide.hpp
 )
 
 set(qu3e_common_srcs
@@ -26,15 +26,15 @@ set(qu3e_common_srcs
 )
 
 set(qu3e_common_hdrs
-	common/q3Geometry.h
-	common/q3Geometry.inl
-	common/q3Memory.h
-	common/q3Settings.h
-	common/q3Types.h
+	common/q3Geometry.hpp
+	common/q3Geometry.inl.hpp
+	common/q3Memory.hpp
+	common/q3Settings.hpp
+	common/q3Types.hpp
 )
 
 set(qu3e_debug_hdrs
-	debug/q3Render.h
+	debug/q3Render.hpp
 )
 
 set(qu3e_dynamics_srcs
@@ -46,11 +46,11 @@ set(qu3e_dynamics_srcs
 )
 
 set(qu3e_dynamics_hdrs
-	dynamics/q3Body.h
-	dynamics/q3Contact.h
-	dynamics/q3ContactManager.h
-	dynamics/q3ContactSolver.h
-	dynamics/q3Island.h
+	dynamics/q3Body.hpp
+	dynamics/q3Contact.hpp
+	dynamics/q3ContactManager.hpp
+	dynamics/q3ContactSolver.hpp
+	dynamics/q3Island.hpp
 )
 
 set(qu3e_math_srcs
@@ -60,15 +60,15 @@ set(qu3e_math_srcs
 )
 
 set(qu3e_math_hdrs
-	math/q3Mat3.h
-	math/q3Mat3.inl
-	math/q3Math.h
-	math/q3Math.inl
-	math/q3Quaternion.h
-	math/q3Transform.h
-	math/q3Transform.inl
-	math/q3Vec3.h
-	math/q3Vec3.inl
+	math/q3Mat3.hpp
+	math/q3Mat3.inl.hpp
+	math/q3Math.hpp
+	math/q3Math.inl.hpp
+	math/q3Quaternion.hpp
+	math/q3Transform.hpp
+	math/q3Transform.inl.hpp
+	math/q3Vec3.hpp
+	math/q3Vec3.inl.hpp
 )
 
 set(qu3e_scene_srcs
@@ -76,11 +76,11 @@ set(qu3e_scene_srcs
 )
 
 set(qu3e_scene_hdrs
-	scene/q3Scene.h
+	scene/q3Scene.hpp
 )
 
 set(qu3e_hdr
-	q3.h
+	q3.hpp
 )
 
 if(qu3e_build_shared)

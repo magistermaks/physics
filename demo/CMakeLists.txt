@@ -29,7 +29,7 @@ set(demo_srcs
 )
 
 set(demo_hdrs
-		Clock.h
+		Clock.hpp
 		renderer.hpp
 )
 
