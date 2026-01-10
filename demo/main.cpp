@@ -16,20 +16,17 @@
 //	  3. This notice may not be removed or altered from any source distribution.
 
 #include <glad/gl.h>
-#include <src/collision/q3Box.hpp>
-#include <src/dynamics/q3Body.hpp>
-#include <src/scene/q3Scene.hpp>
 
-#include "Clock.hpp"
+#include "clock.hpp"
 #include "renderer.hpp"
 
-void UpdateScene(q3Scene& scene, f32 time, f32 dt) {
+void UpdateScene(Scene& scene, f32 time, f32 dt) {
 	static f32 accumulator = 0;
 	accumulator += time;
 
-	accumulator = q3Clamp01(accumulator);
+	accumulator = clamp01(accumulator);
 	while (accumulator >= dt) {
-		scene.Step();
+		scene.step();
 		accumulator -= dt;
 	}
 }
@@ -38,23 +35,25 @@ int main() {
 	auto* renderer = new LegacyDebugRenderer(1000, 600, "Physics Demo");
 
 	float acc = 0;
+	int count = 0;
 	Clock clock;
 	float dt = 1.0f / 60.0f;
-	q3Scene scene(dt);
+	Scene scene(dt);
 
-	scene.SetAllowSleep(true);
-	scene.SetEnableFriction(true);
-	scene.SetIterations(10);
+	scene.setAllowSleep(true);
+	scene.setEnableFriction(true);
+	scene.setIterations(10);
 
-	q3BodyDef bodyDef;
-	q3Body* body = scene.CreateBody(bodyDef);
+	{
+		BodyDef bodyDef;
+		Body* body = scene.createBody(bodyDef);
 
-	q3BoxDef boxDef;
-	boxDef.setRestitution(0);
-	q3Transform tx;
-	q3Identity(tx);
-	boxDef.set(tx, q3Vec3(50.0f, 1.0f, 50.0f));
-	body->AddBox(boxDef);
+		BoxDef boxDef;
+		boxDef.setRestitution(0);
+		Transform tx = Transform::identity();
+		boxDef.set(tx, Vec3(50.0f, 1.0f, 50.0f));
+		body->addBox(boxDef);
+	}
 
 	while (!renderer->ShouldQuit()) {
 
@@ -63,32 +62,32 @@ int main() {
 
 		acc += dt;
 
-		if (acc > 0.3f) {
+		if (acc > 0.3f && (count < 50)) {
 			acc = 0;
+			count ++;
 
-			q3BodyDef bodyDef;
-			bodyDef.position.Set(0.0f, 3.0f, 0.0f);
-			bodyDef.axis.Set(q3RandomFloat(-1.0f, 1.0f), q3RandomFloat(-1.0f, 1.0f), q3RandomFloat(-1.0f, 1.0f));
-			bodyDef.angle = M_PI * q3RandomFloat(-1.0f, 1.0f);
+			BodyDef bodyDef;
+			bodyDef.position.set(0.0f, 3.0f, 0.0f);
+			bodyDef.axis.set(randomFloat(-1.0f, 1.0f), randomFloat(-1.0f, 1.0f), randomFloat(-1.0f, 1.0f));
+			bodyDef.angle = M_PI * randomFloat(-1.0f, 1.0f);
 			bodyDef.bodyType = eDynamicBody;
-			bodyDef.angularVelocity.Set(q3RandomFloat(1.0f, 3.0f), q3RandomFloat(1.0f, 3.0f), q3RandomFloat(1.0f, 3.0f));
-			bodyDef.angularVelocity *= q3Sign(q3RandomFloat(-1.0f, 1.0f));
-			bodyDef.linearVelocity.Set(q3RandomFloat(1.0f, 3.0f), q3RandomFloat(1.0f, 3.0f), q3RandomFloat(1.0f, 3.0f));
-			bodyDef.linearVelocity *= q3Sign(q3RandomFloat(-1.0f, 1.0f));
-			q3Body* body = scene.CreateBody(bodyDef);
+			bodyDef.angularVelocity.set(randomFloat(1.0f, 3.0f), randomFloat(1.0f, 3.0f), randomFloat(1.0f, 3.0f));
+			bodyDef.angularVelocity *= sign(randomFloat(-1.0f, 1.0f));
+			bodyDef.linearVelocity.set(randomFloat(1.0f, 3.0f), randomFloat(1.0f, 3.0f), randomFloat(1.0f, 3.0f));
+			bodyDef.linearVelocity *= sign(randomFloat(-1.0f, 1.0f));
+			Body* body = scene.createBody(bodyDef);
 
-			q3Transform tx;
-			q3Identity(tx);
-			q3BoxDef boxDef;
-			boxDef.set(tx, q3Vec3(0.5f, 0.5f, 0.5f));
-			body->AddBox(boxDef);
+			Transform t = Transform::identity();
+			BoxDef boxDef;
+			boxDef.set(t, Vec3(0.5f, 0.5f, 0.5f));
+			body->addBox(boxDef);
 		}
 
 		clock.Stop();
 
 		// render current state
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-		scene.Render(renderer);
+		scene.render(renderer);
 
 		renderer->Flush();
 	}

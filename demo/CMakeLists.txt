@@ -23,13 +23,13 @@ add_subdirectory("${glad_SOURCE_DIR}/cmake" glad_cmake)
 glad_add_library(glad_opengl STATIC LOADER API gl:compatibility=2.0 EXTENSIONS NONE)
 
 set(demo_srcs
-		Clock.cpp
+		clock.cpp
 		renderer.cpp
 		main.cpp
 )
 
 set(demo_hdrs
-		Clock.hpp
+		clock.hpp
 		renderer.hpp
 )
 
@@ -42,7 +42,7 @@ add_executable(
 target_include_directories(
 		demo
 		PRIVATE
-		${qu3e_SOURCE_DIR}
+		${phew_SOURCE_DIR}
 		${GLAD_INCLUDE_DIRS}
 		${glfw_INCLUDE_DIR}
 )
@@ -50,7 +50,7 @@ target_include_directories(
 target_link_libraries(
 		demo
 		PUBLIC
-		qu3e
+		phew
 		glad_opengl
 		glfw
 )
