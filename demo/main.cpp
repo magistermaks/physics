@@ -24,52 +24,88 @@
 */
 //--------------------------------------------------------------------------------------------------
 
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <Windows.h>
-#endif
-#include "../freeglut/freeglut.h"
-#include "Clock.h"
-#include "Demo.h"
-#include "../imgui/imgui.h"
-#define STB_IMAGE_IMPLEMENTATION
-#include "stb_image.h"
-#include "Demo.h"
+#include <glad/gl.h>
+#include <src/collision/q3Box.h>
+#include <src/dynamics/q3Body.h>
+#include <src/scene/q3Scene.h>
 
-void UpdateScene( f32 time )
+#include "Clock.h"
+#include "renderer.hpp"
+
+void UpdateScene( q3Scene& scene, f32 time, f32 dt )
 {
-	// The time accumulator is used to allow the application to render at
-	// a frequency different from the constant frequency the physics sim-
-	// ulation is running at (default 60Hz).
 	static f32 accumulator = 0;
 	accumulator += time;
 
 	accumulator = q3Clamp01( accumulator );
 	while ( accumulator >= dt )
 	{
-		if ( !paused )
-		{
-			scene.Step( );
-			demos[ currentDemo ]->Update( );
-		}
-
-		else
-		{
-			if ( singleStep )
-			{
-				scene.Step( );
-				demos[ currentDemo ]->Update( );
-				singleStep = false;
-			}
-		}
-
+		scene.Step( );
 		accumulator -= dt;
 	}
 }
 
-int main( int argc, char** argv )
+int main( )
 {
-	// Will create OpenGL context, initialize ImGui, and call UpdateScene with
-	// a frequency of dt Hz, and setup the available demos.
-	return InitApp( argc, argv );
+	auto* renderer = new LegacyDebugRenderer(1000, 600, "Physics Demo");
+
+	float acc = 0;
+	Clock clock;
+	float dt = 1.0f / 60.0f;
+	q3Scene scene (dt);
+
+	scene.SetAllowSleep( true );
+	scene.SetEnableFriction( true );
+	scene.SetIterations( 10 );
+
+	q3BodyDef bodyDef;
+	q3Body* body = scene.CreateBody( bodyDef );
+
+	q3BoxDef boxDef;
+	boxDef.SetRestitution( 0 );
+	q3Transform tx;
+	q3Identity( tx );
+	boxDef.Set( tx, q3Vec3( 50.0f, 1.0f, 50.0f ) );
+	body->AddBox( boxDef );
+
+	while (!renderer->ShouldQuit()) {
+
+		f32 time = clock.Start();
+		UpdateScene(scene, time, dt);
+
+		acc += dt;
+
+		if ( acc > 0.3f )
+		{
+			acc = 0;
+
+			q3BodyDef bodyDef;
+			bodyDef.position.Set( 0.0f, 3.0f, 0.0f );
+			bodyDef.axis.Set( q3RandomFloat( -1.0f, 1.0f ), q3RandomFloat( -1.0f, 1.0f ), q3RandomFloat( -1.0f, 1.0f ) );
+			bodyDef.angle = q3PI * q3RandomFloat( -1.0f, 1.0f );
+			bodyDef.bodyType = eDynamicBody;
+			bodyDef.angularVelocity.Set( q3RandomFloat( 1.0f, 3.0f ), q3RandomFloat( 1.0f, 3.0f ), q3RandomFloat( 1.0f, 3.0f ) );
+			bodyDef.angularVelocity *= q3Sign( q3RandomFloat( -1.0f, 1.0f ) );
+			bodyDef.linearVelocity.Set( q3RandomFloat( 1.0f, 3.0f ), q3RandomFloat( 1.0f, 3.0f ), q3RandomFloat( 1.0f, 3.0f ) );
+			bodyDef.linearVelocity *= q3Sign( q3RandomFloat( -1.0f, 1.0f ) );
+			q3Body* body = scene.CreateBody( bodyDef );
+
+			q3Transform tx;
+			q3Identity( tx );
+			q3BoxDef boxDef;
+			boxDef.Set( tx, q3Vec3( 0.5f, 0.5f, 0.5f ) );
+			body->AddBox( boxDef );
+		}
+
+		clock.Stop();
+
+		// render current state
+		glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
+		scene.Render(renderer);
+
+		renderer->Flush();
+
+	}
+
+
 }

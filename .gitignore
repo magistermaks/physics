@@ -39,4 +39,7 @@ CmakeFiles/
 build/
 *.check_cache
 CMakeCache.txt
-bin/demo/q3dump.txt
+bin/
+.idea/
+cmake-build-debug/
+cmake-build-release/

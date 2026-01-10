@@ -1,47 +1,56 @@
-add_definitions(-DFREEGLUT_EXPORTS -DFREEGLUT_STATIC -D_CRT_SECURE_NO_WARNINGS)
+
+find_package(OpenGL REQUIRED)
+include(FetchContent)
+
+message(STATUS "Building qu3e demo")
+
+FetchContent_Declare(
+		glfw
+		GIT_REPOSITORY https://github.com/glfw/glfw
+		GIT_TAG 3.4
+		GIT_PROGRESS TRUE
+)
+
+FetchContent_Declare(
+		glad
+		GIT_REPOSITORY https://github.com/Dav1dde/glad
+		GIT_TAG v2.0.8
+)
+
+FetchContent_MakeAvailable(glfw glad)
+
+add_subdirectory("${glad_SOURCE_DIR}/cmake" glad_cmake)
+glad_add_library(glad_opengl STATIC LOADER API gl:compatibility=2.0 EXTENSIONS NONE)
 
 set(demo_srcs
-	Clock.cpp
-	Demo.cpp
-	main.cpp
+		Clock.cpp
+		renderer.cpp
+		main.cpp
 )
 
 set(demo_hdrs
-	Demo.h
-	DropBoxes.h
-	RayPush.h
-	BoxStack.h
-	Clock.h
-	Test.h
+		Clock.h
+		renderer.hpp
 )
-
-source_group(Include FILES ${demo_srcs} ${demo_hdrs})
-
-include_directories (
-	${OPENGL_INCLUDE_DIR}
-	${qu3e_SOURCE_DIR}
-)
-
-if(APPLE)
-	# We are not using the Apple's framework version, but X11's
-	include_directories(/usr/X11/include)
-	link_directories(/usr/X11/lib )
-	set(OPENGL_LIBRARIES GL GLU GLUT X11)
-elseif(WIN32)
-	set(ADDITIONAL_LIBRARIES winmm)
-endif(APPLE)
 
 add_executable(
-	demo
-	${demo_srcs}
-	${demo_hdrs}
+		demo
+		${demo_srcs}
+		${demo_hdrs}
+)
+
+target_include_directories(
+		demo
+		PRIVATE
+		${qu3e_SOURCE_DIR}
+		${GLAD_INCLUDE_DIRS}
+		${glfw_INCLUDE_DIR}
 )
 
 target_link_libraries(
-	demo
-	qu3e
-	freeglut_static
-	imgui
-	${ADDITIONAL_LIBRARIES}
-	${OPENGL_LIBRARIES}
+		demo
+		PUBLIC
+		qu3e
+		glad_opengl
+		glfw
 )
