@@ -52,30 +52,20 @@ namespace phew {
 				loadIdentity(m_torque);
 			}
 
-			else if (def.bodyType == eKinematicBody)
+			else if (def.bodyType == eKinematicBody) {
 				m_flags |= Body::eKinematic;
+			}
 		}
 
-		if (def.allowSleep)
-			m_flags |= eAllowSleep;
+		if (def.allowSleep) m_flags |= eAllowSleep;
+		if (def.awake) m_flags |= eAwake;
+		if (def.active) m_flags |= eActive;
+		if (def.lockAxisX) m_flags |= eLockAxisX;
+		if (def.lockAxisY) m_flags |= eLockAxisY;
+		if (def.lockAxisZ) m_flags |= eLockAxisZ;
 
-		if (def.awake)
-			m_flags |= eAwake;
-
-		if (def.active)
-			m_flags |= eActive;
-
-		if (def.lockAxisX)
-			m_flags |= eLockAxisX;
-
-		if (def.lockAxisY)
-			m_flags |= eLockAxisY;
-
-		if (def.lockAxisZ)
-			m_flags |= eLockAxisZ;
-
-		m_boxes = NULL;
-		m_contactList = NULL;
+		m_boxes = nullptr;
+		m_contactList = nullptr;
 	}
 
 	const Box* Body::addBox(const BoxDef& def) {
@@ -192,6 +182,10 @@ namespace phew {
 	}
 
 	void Body::awake() {
+		if (m_flags & eStatic) {
+			return;
+		}
+
 		if (!(m_flags & eAwake)) {
 			m_flags |= eAwake;
 			m_sleepTime = 0.0f;
@@ -227,27 +221,27 @@ namespace phew {
 		m_gravityScale = scale;
 	}
 
-	const Vec3 Body::getLocalPoint(const Vec3& p) const {
+	Vec3 Body::getLocalPoint(const Vec3& p) const {
 		return mult(m_tx, p);
 	}
 
-	const Vec3 Body::getLocalVector(const Vec3& v) const {
+	Vec3 Body::getLocalVector(const Vec3& v) const {
 		return mult(m_tx.rotation, v);
 	}
 
-	const Vec3 Body::getWorldPoint(const Vec3& p) const {
+	Vec3 Body::getWorldPoint(const Vec3& p) const {
 		return mul(m_tx, p);
 	}
 
-	const Vec3 Body::getWorldVector(const Vec3& v) const {
+	Vec3 Body::getWorldVector(const Vec3& v) const {
 		return mul(m_tx.rotation, v);
 	}
 
-	const Vec3 Body::getLinearVelocity() const {
+	Vec3 Body::getLinearVelocity() const {
 		return m_linearVelocity;
 	}
 
-	const Vec3 Body::getVelocityAtWorldPoint(const Vec3& p) const {
+	Vec3 Body::getVelocityAtWorldPoint(const Vec3& p) const {
 		Vec3 directionToPoint = p - m_worldCenter;
 		Vec3 relativeAngularVel = cross(m_angularVelocity, directionToPoint);
 
@@ -266,11 +260,11 @@ namespace phew {
 		m_linearVelocity = v;
 	}
 
-	const Vec3 Body::getAngularVelocity() const {
+	Vec3 Body::getAngularVelocity() const {
 		return m_angularVelocity;
 	}
 
-	void Body::setAngularVelocity(const Vec3 v) {
+	void Body::setAngularVelocity(Vec3 v) {
 		// Velocity of static bodies cannot be adjusted
 		if (m_flags & eStatic)
 			assert(false);
@@ -287,16 +281,13 @@ namespace phew {
 			return false;
 
 		// Every collision must have at least one dynamic body involved
-		if (!(m_flags & eDynamic) && !(other->m_flags & eDynamic))
-			return false;
-
-		if (!(m_layers & other->m_layers))
-			return false;
+		if (!(m_flags & eDynamic) && !(other->m_flags & eDynamic)) return false;
+		if (!(m_layers & other->m_layers)) return false;
 
 		return true;
 	}
 
-	const Transform Body::getTransform() const {
+	Transform Body::getTransform() const {
 		return m_tx;
 	}
 
@@ -326,7 +317,7 @@ namespace phew {
 		return m_layers;
 	}
 
-	const Quaternion Body::getQuaternion() const {
+	Quaternion Body::getQuaternion() const {
 		return m_q;
 	}
 

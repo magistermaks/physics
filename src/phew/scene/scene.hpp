@@ -100,7 +100,7 @@ namespace phew {
 			void render(Render* render) const;
 
 			// Gets and sets the global gravity vector used during integration
-			const Vec3 setGravity() const;
+			Vec3 setGravity() const;
 			void setGravity(const Vec3& gravity);
 
 			// Removes all bodies from the scene.

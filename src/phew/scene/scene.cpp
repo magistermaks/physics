@@ -78,17 +78,14 @@ namespace phew {
 		Body** stack = (Body**) m_stack.allocate(sizeof(Body*) * stackSize);
 		for (Body* seed = m_bodyList; seed; seed = seed->m_next) {
 			// Seed cannot be apart of an island already
-			if (seed->m_flags & Body::eIsland)
-				continue;
+			if (seed->m_flags & Body::eIsland) continue;
 
 			// Seed must be awake
-			if (!(seed->m_flags & Body::eAwake))
-				continue;
+			if (!(seed->m_flags & Body::eAwake)) continue;
 
 			// Seed cannot be a static body in order to keep islands
 			// as small as possible
-			if (seed->m_flags & Body::eStatic)
-				continue;
+			if (seed->m_flags & Body::eStatic) continue;
 
 			i32 stackCount = 0;
 			stack[stackCount++] = seed;
@@ -271,7 +268,7 @@ namespace phew {
 		// m_contactManager.m_broadphase.m_tree.Render( render );
 	}
 
-	const Vec3 Scene::setGravity() const {
+	Vec3 Scene::setGravity() const {
 		return m_gravity;
 	}
 

@@ -41,7 +41,7 @@ namespace phew {
 		Vec3(f32 _x, f32 _y, f32 _z);
 
 		void set(f32 _x, f32 _y, f32 _z);
-		void setAll(f32 a);
+		void set(f32 a);
 		Vec3& operator+=(const Vec3& rhs);
 		Vec3& operator-=(const Vec3& rhs);
 		Vec3& operator*=(f32 f);

@@ -21,15 +21,20 @@
 #include "../math/math.hpp"
 #include "memory.hpp"
 
+#define PHEW_PTR_ADD(P, BYTES) ((decltype(P)) (((u8*) P) + (BYTES)))
+
 namespace phew {
+
+	/*
+	 * class Stack
+	 */
 
 	Stack::Stack()
 		: m_memory(0), m_entries((StackEntry*) memAlloc(sizeof(StackEntry) * 64)), m_index(0), m_allocation(0), m_entryCount(0), m_entryCapacity(64), m_stackSize(0) {
 	}
 
 	Stack::~Stack() {
-		if (m_memory)
-			memFree(m_memory);
+		if (m_memory) memFree(m_memory);
 		assert(m_index == 0);
 		assert(m_entryCount == 0);
 	}
@@ -41,8 +46,7 @@ namespace phew {
 			return;
 
 		if (size >= m_stackSize) {
-			if (m_memory)
-				memFree(m_memory);
+			if (m_memory) memFree(m_memory);
 			m_memory = (u8*) memAlloc(size);
 			m_stackSize = size;
 		}
@@ -87,155 +91,38 @@ namespace phew {
 		--m_entryCount;
 	}
 
-	Heap::Heap() {
-		m_memory = (Header*) memAlloc(k_heapSize);
-		m_memory->next = NULL;
-		m_memory->prev = NULL;
-		m_memory->size = k_heapSize;
-
-		m_freeBlocks = (FreeBlock*) memAlloc(sizeof(FreeBlock) * k_heapInitialCapacity);
-		m_freeBlockCount = 1;
-		m_freeBlockCapacity = k_heapInitialCapacity;
-
-		m_freeBlocks->header = m_memory;
-		m_freeBlocks->size = k_heapSize;
-	}
+	/*
+	 * class Heap
+	 */
 
 	Heap::~Heap() {
-		memFree(m_memory);
-		memFree(m_freeBlocks);
+		assert(blocks == 0);
 	}
 
 	void* Heap::allocate(i32 size) {
-		i32 sizeNeeded = size + sizeof(Header);
-		FreeBlock* firstFit = NULL;
-
-		for (i32 i = 0; i < m_freeBlockCount; ++i) {
-			FreeBlock* block = m_freeBlocks + i;
-
-			if (block->size >= sizeNeeded) {
-				firstFit = block;
-				break;
-			}
-		}
-
-		if (!firstFit)
-			return NULL;
-
-		Header* node = firstFit->header;
-		Header* newNode = PHEW_PTR_ADD(node, sizeNeeded);
-		node->size = sizeNeeded;
-
-		firstFit->size -= sizeNeeded;
-		firstFit->header = newNode;
-
-		newNode->next = node->next;
-		if (node->next)
-			node->next->prev = newNode;
-		node->next = newNode;
-		newNode->prev = node;
-
-		return PHEW_PTR_ADD(node, sizeof(Header));
+		blocks ++;
+		return memAlloc(size);
 	}
 
 	void Heap::free(void* memory) {
-		assert(memory);
-		Header* node = (Header*) PHEW_PTR_ADD(memory, -i32(sizeof(Header)));
-
-		Header* next = node->next;
-		Header* prev = node->prev;
-		FreeBlock* nextBlock = NULL;
-		i32 prevBlockIndex = ~0;
-		FreeBlock* prevBlock = NULL;
-		i32 freeBlockCount = m_freeBlockCount;
-
-		for (i32 i = 0; i < freeBlockCount; ++i) {
-			FreeBlock* block = m_freeBlocks + i;
-			Header* header = block->header;
-
-			if (header == next)
-				nextBlock = block;
-
-			else if (header == prev) {
-				prevBlock = block;
-				prevBlockIndex = i;
-			}
-		}
-
-		bool merged = false;
-
-		if (prevBlock) {
-			merged = true;
-
-			prev->next = next;
-			if (next)
-				next->prev = prev;
-
-			prevBlock->size += node->size;
-			prev->size = prevBlock->size;
-
-			if (nextBlock) {
-				nextBlock->header = prev;
-				nextBlock->size += prev->size;
-				prev->size = nextBlock->size;
-
-				Header* nextnext = next->next;
-				prev->next = nextnext;
-
-				if (nextnext)
-					nextnext->prev = prev;
-
-				// Remove the nextBlock from the freeBlocks array
-				assert(m_freeBlockCount);
-				assert(prevBlockIndex != ~0);
-				--m_freeBlockCount;
-				m_freeBlocks[prevBlockIndex] = m_freeBlocks[m_freeBlockCount];
-			}
-		}
-
-		else if (nextBlock) {
-			merged = true;
-
-			nextBlock->header = node;
-			nextBlock->size += node->size;
-			node->size = nextBlock->size;
-
-			Header* nextnext = next->next;
-
-			if (nextnext)
-				nextnext->prev = node;
-
-			node->next = nextnext;
-		}
-
-		if (!merged) {
-			FreeBlock block;
-			block.header = node;
-			block.size = node->size;
-
-			if (m_freeBlockCount == m_freeBlockCapacity) {
-				FreeBlock* oldBlocks = m_freeBlocks;
-				i32 oldCapacity = m_freeBlockCapacity;
-
-				m_freeBlockCapacity *= 2;
-				m_freeBlocks = (FreeBlock*) memAlloc(sizeof(FreeBlock) * m_freeBlockCapacity);
-
-				memcpy(m_freeBlocks, oldBlocks, sizeof(FreeBlock) * oldCapacity);
-				memFree(oldBlocks);
-			}
-
-			m_freeBlocks[m_freeBlockCount++] = block;
+		if (memory) {
+			memFree(memory);
+			blocks --;
 		}
 	}
+
+	/*
+	 * class PagedAllocator
+	 */
 
 	PagedAllocator::PagedAllocator(i32 elementSize, i32 elementsPerPage) {
 		m_blockSize = elementSize;
 		m_blocksPerPage = elementsPerPage;
 
-		m_pages = NULL;
+		m_pages = nullptr;
 		m_pageCount = 0;
 
-		m_freeList = NULL;
+		m_freeList = nullptr;
 	}
 
 	PagedAllocator::~PagedAllocator() {
@@ -250,32 +137,30 @@ namespace phew {
 			return data;
 		}
 
-		else {
-			Page* page = (Page*) memAlloc(m_blockSize * m_blocksPerPage + sizeof(Page));
-			++m_pageCount;
+		Page* page = (Page*) memAlloc(m_blockSize * m_blocksPerPage + sizeof(Page));
+		++m_pageCount;
 
-			page->next = m_pages;
-			page->data = (Block*) PHEW_PTR_ADD(page, sizeof(Page));
-			m_pages = page;
+		page->next = m_pages;
+		page->data = (Block*) PHEW_PTR_ADD(page, sizeof(Page));
+		m_pages = page;
 
-			i32 blocksPerPageMinusOne = m_blocksPerPage - 1;
-			for (i32 i = 0; i < blocksPerPageMinusOne; ++i) {
-				Block* node = PHEW_PTR_ADD(page->data, m_blockSize * i);
-				Block* next = PHEW_PTR_ADD(page->data, m_blockSize * (i + 1));
-				node->next = next;
-			}
-
-			Block* last = PHEW_PTR_ADD(page->data, m_blockSize * (blocksPerPageMinusOne));
-			last->next = NULL;
-
-			m_freeList = page->data->next;
-
-			return page->data;
+		i32 blocksPerPageMinusOne = m_blocksPerPage - 1;
+		for (i32 i = 0; i < blocksPerPageMinusOne; ++i) {
+			Block* node = PHEW_PTR_ADD(page->data, m_blockSize * i);
+			Block* next = PHEW_PTR_ADD(page->data, m_blockSize * (i + 1));
+			node->next = next;
 		}
+
+		Block* last = PHEW_PTR_ADD(page->data, m_blockSize * (blocksPerPageMinusOne));
+		last->next = nullptr;
+
+		m_freeList = page->data->next;
+
+		return page->data;
 	}
 
 	void PagedAllocator::free(void* data) {
-#ifdef _DEBUG
+#ifndef NDEBUG
 		bool found = false;
 
 		for (Page* page = m_pages; page; page = page->next) {
@@ -287,7 +172,7 @@ namespace phew {
 
 		// Address of data does not lie within any pages of this allocator.
 		assert(found);
-#endif // DEBUG
+#endif
 
 		((Block*) data)->next = m_freeList;
 		m_freeList = ((Block*) data);
@@ -302,7 +187,7 @@ namespace phew {
 			page = next;
 		}
 
-		m_freeList = NULL;
+		m_freeList = nullptr;
 		m_pageCount = 0;
 	}
 

@@ -18,7 +18,6 @@
 #pragma once
 
 #include <cstdlib>
-
 #include "types.hpp"
 
 namespace phew {
@@ -31,26 +30,14 @@ namespace phew {
 		free(memory);
 	}
 
-#define PHEW_PTR_ADD(P, BYTES) ((decltype(P)) (((u8*) P) + (BYTES)))
-
 	class Stack {
+
 		private:
 
 			struct StackEntry {
 				u8* data;
 				i32 size;
 			};
-
-		public:
-
-			Stack();
-			~Stack();
-
-			void reserve(u32 size);
-			void* allocate(i32 size);
-			void free(void* data);
-
-		private:
 
 			u8* m_memory;
 			StackEntry* m_entries;
@@ -61,53 +48,51 @@ namespace phew {
 			i32 m_entryCount;
 			i32 m_entryCapacity;
 			u32 m_stackSize;
-	};
-
-	// 20 MB heap size, change as necessary
-	const i32 k_heapSize = 1024 * 1024 * 20;
-	const i32 k_heapInitialCapacity = 1024;
-
-	// Operates on first fit basis in attempt to improve cache coherency
-	class Heap {
-		private:
-
-			struct Header {
-				Header* next;
-				Header* prev;
-				i32 size;
-			};
-
-			struct FreeBlock {
-				Header* header;
-				i32 size;
-			};
 
 		public:
 
-			Heap();
+			Stack();
+			~Stack();
+
+			void reserve(u32 size);
+			void* allocate(i32 size);
+			void free(void* data);
+	};
+
+	class Heap {
+
+		private:
+
+			i32 blocks = 0;
+
+		public:
+
 			~Heap();
 
 			void* allocate(i32 size);
 			void free(void* memory);
-
-		private:
-
-			Header* m_memory;
-
-			FreeBlock* m_freeBlocks;
-			i32 m_freeBlockCount;
-			i32 m_freeBlockCapacity;
 	};
 
 	class PagedAllocator {
-		struct Block {
-			Block* next;
-		};
 
-		struct Page {
-			Page* next;
-			Block* data;
-		};
+		private:
+
+			struct Block {
+				Block* next;
+			};
+
+			struct Page {
+				Page* next;
+				Block* data;
+			};
+
+			i32 m_blockSize;
+			i32 m_blocksPerPage;
+
+			Page* m_pages;
+			i32 m_pageCount;
+
+			Block* m_freeList;
 
 		public:
 
@@ -118,15 +103,6 @@ namespace phew {
 			void free(void* data);
 			void clear();
 
-		private:
-
-			i32 m_blockSize;
-			i32 m_blocksPerPage;
-
-			Page* m_pages;
-			i32 m_pageCount;
-
-			Block* m_freeList;
 	};
 
 }

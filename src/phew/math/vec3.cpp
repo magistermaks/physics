@@ -34,7 +34,7 @@ namespace phew {
 		z = _z;
 	}
 
-	void Vec3::setAll(f32 a) {
+	void Vec3::set(f32 a) {
 		x = a;
 		y = a;
 		z = a;
