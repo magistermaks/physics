@@ -47,6 +47,6 @@ class LegacyDebugRenderer : public Render {
 	void setNormal(f32 x, f32 y, f32 z) override;
 	void drawPoint() override;
 
-	void Flush() const;
-	bool ShouldQuit() const;
+	void flush() const;
+	bool shouldQuit() const;
 };

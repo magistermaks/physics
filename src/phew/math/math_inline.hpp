@@ -16,6 +16,7 @@
 //	  3. This notice may not be removed or altered from any source distribution.
 
 #pragma once
+#include <random>
 
 namespace phew {
 
@@ -96,22 +97,22 @@ namespace phew {
 		return a * (1.0f - t) + b * t;
 	}
 
-	inline const Vec3 lerp(const Vec3& a, const Vec3& b, f32 t) {
+	inline Vec3 lerp(const Vec3& a, const Vec3& b, f32 t) {
 		return a * (1.0f - t) + b * t;
 	}
 
-	// FIXME use c++ random
-	inline f32 randomFloat(f32 l, f32 h) {
-		f32 a = f32(rand());
-		a /= f32(RAND_MAX);
-		a = (h - l) * a + l;
+	inline f32 randomFloat(f32 low, f32 high) {
+		static std::random_device dev;
+		static std::mt19937 generator {dev()};
 
-		return a;
+		return std::uniform_real_distribution<f32> (low, high) (generator);
 	}
 
-	// FIXME use c++ random
 	inline i32 randomInt(i32 low, i32 high) {
-		return (rand() % (high - low + 1) + low);
+		static std::random_device dev;
+		static std::mt19937 generator {dev()};
+
+		return std::uniform_int_distribution<> (low, high) (generator);
 	}
 
 }

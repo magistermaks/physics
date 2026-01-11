@@ -55,36 +55,29 @@ namespace phew {
 	};
 
 	class BoxDef {
-		public:
-
-			BoxDef() {
-				// Common default values
-				m_friction = 0.4f;
-				m_restitution = 0.2f;
-				m_density = 1.0f;
-				m_sensor = false;
-			}
-
-			void set(const Transform& tx, const Vec3& extents);
-
-			void setFriction(f32 friction);
-			void setRestitution(f32 restitution);
-			void setDensity(f32 density);
-			void setSensor(bool sensor);
 
 		private:
 
-			Transform m_tx;
-			Vec3 m_e;
+			Transform m_transform = Transform::identity();
+			Vec3 m_extents = Vec3(1.0f, 1.0f, 1.0f);
 
-			f32 m_friction;
-			f32 m_restitution;
-			f32 m_density;
-			bool m_sensor;
+			f32 m_friction = 0.4f;
+			f32 m_restitution = 0.2f;
+			f32 m_density = 1.0f;
+			bool m_sensor = false;
 
 			friend class Body;
-	};
 
-#include "box_inline.hpp"
+		public:
+
+			BoxDef& setTransform(const Transform& transform);
+			BoxDef& setExtents(const Vec3& extents);
+			BoxDef& setExtents(float x, float y, float z);
+			BoxDef& setFriction(f32 friction);
+			BoxDef& setRestitution(f32 restitution);
+			BoxDef& setDensity(f32 density);
+			BoxDef& setSensor(bool sensor);
+
+	};
 
 }

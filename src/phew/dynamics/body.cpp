@@ -71,8 +71,8 @@ namespace phew {
 	const Box* Body::addBox(const BoxDef& def) {
 		AABB aabb;
 		Box* box = (Box*) m_scene->m_heap.allocate(sizeof(Box));
-		box->local = def.m_tx;
-		box->e = def.m_e;
+		box->local = def.m_transform;
+		box->e = def.m_extents;
 		box->next = m_boxes;
 		m_boxes = box;
 		box->computeAABB(m_tx, &aabb);
@@ -83,7 +83,7 @@ namespace phew {
 		box->density = def.m_density;
 		box->sensor = def.m_sensor;
 
-		CalculateMassData();
+		calculateMassData();
 
 		m_scene->m_contactManager.m_broadphase.insertBox(box, aabb);
 		m_scene->m_newBox = true;
@@ -133,7 +133,7 @@ namespace phew {
 
 		m_scene->m_contactManager.m_broadphase.removeBox(box);
 
-		CalculateMassData();
+		calculateMassData();
 
 		m_scene->m_heap.free((void*) box);
 	}
@@ -294,7 +294,7 @@ namespace phew {
 	void Body::setTransform(const Vec3& position) {
 		m_worldCenter = position;
 
-		SynchronizeProxies();
+		synchronizeProxies();
 	}
 
 	void Body::setTransform(const Vec3& position, const Vec3& axis, f32 angle) {
@@ -302,7 +302,7 @@ namespace phew {
 		m_q.set(axis, angle);
 		m_tx.rotation = m_q.toMat3();
 
-		SynchronizeProxies();
+		synchronizeProxies();
 	}
 
 	i32 Body::getFlags() const {
@@ -415,7 +415,7 @@ namespace phew {
 		fprintf(file, "}\n\n");
 	}
 
-	void Body::CalculateMassData() {
+	void Body::calculateMassData() {
 		Mat3 inertia = diagonal(0);
 		m_invInertiaModel = diagonal(0);
 		m_invInertiaWorld = diagonal(0);
@@ -466,7 +466,7 @@ namespace phew {
 		m_worldCenter = mul(m_tx, lc);
 	}
 
-	void Body::SynchronizeProxies() {
+	void Body::synchronizeProxies() {
 		BroadPhase* broadphase = &m_scene->m_contactManager.m_broadphase;
 
 		m_tx.position = m_worldCenter - mul(m_tx.rotation, m_localCenter);

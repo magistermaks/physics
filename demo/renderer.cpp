@@ -233,11 +233,11 @@ void LegacyDebugRenderer::drawPoint() {
 	glEnd();
 }
 
-void LegacyDebugRenderer::Flush() const {
+void LegacyDebugRenderer::flush() const {
 	glfwSwapBuffers(window);
 	glfwPollEvents();
 }
 
-bool LegacyDebugRenderer::ShouldQuit() const {
+bool LegacyDebugRenderer::shouldQuit() const {
 	return glfwWindowShouldClose(window);
 }

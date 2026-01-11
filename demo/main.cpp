@@ -32,6 +32,7 @@ void UpdateScene(Scene& scene, f32 time, f32 dt) {
 }
 
 int main() {
+
 	auto* renderer = new LegacyDebugRenderer(1000, 600, "Physics Demo");
 
 	float acc = 0;
@@ -50,12 +51,11 @@ int main() {
 
 		BoxDef boxDef;
 		boxDef.setRestitution(0);
-		Transform tx = Transform::identity();
-		boxDef.set(tx, Vec3(50.0f, 1.0f, 50.0f));
+		boxDef.setExtents(50, 1, 50);
 		body->addBox(boxDef);
 	}
 
-	while (!renderer->ShouldQuit()) {
+	while (!renderer->shouldQuit()) {
 
 		f32 time = clock.Start();
 		UpdateScene(scene, time, dt);
@@ -77,9 +77,8 @@ int main() {
 			bodyDef.linearVelocity *= sign(randomFloat(-1.0f, 1.0f));
 			Body* body = scene.createBody(bodyDef);
 
-			Transform t = Transform::identity();
 			BoxDef boxDef;
-			boxDef.set(t, Vec3(0.5f, 0.5f, 0.5f));
+			boxDef.setExtents(0.5f, 0.5f, 0.5f);
 			body->addBox(boxDef);
 		}
 
@@ -89,6 +88,6 @@ int main() {
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 		scene.render(renderer);
 
-		renderer->Flush();
+		renderer->flush();
 	}
 }

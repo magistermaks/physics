@@ -171,7 +171,7 @@ namespace phew {
 			if (body->m_flags & Body::eStatic)
 				continue;
 
-			body->SynchronizeProxies();
+			body->synchronizeProxies();
 		}
 
 		// Look for new contacts

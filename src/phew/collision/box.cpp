@@ -20,6 +20,56 @@
 
 namespace phew {
 
+	/*
+	 * class BoxDef
+	 */
+
+	void Box::setUserdata(void* data) const {
+		userData = data;
+	}
+
+	void* Box::getUserdata() const {
+		return userData;
+	}
+
+	BoxDef& BoxDef::setTransform(const Transform& transform) {
+		m_transform = transform;
+		return *this;
+	}
+
+	BoxDef& BoxDef::setExtents(const Vec3& extents) {
+		m_extents = extents * 0.5f;
+		return *this;
+	}
+
+	BoxDef& BoxDef::setExtents(float x, float y, float z) {
+		return setExtents(Vec3 {x, y, z});
+	}
+
+	BoxDef& BoxDef::setRestitution(f32 restitution) {
+		m_restitution = restitution;
+		return *this;
+	}
+
+	BoxDef& BoxDef::setFriction(f32 friction) {
+		m_friction = friction;
+		return *this;
+	}
+
+	BoxDef& BoxDef::setDensity(f32 density) {
+		m_density = density;
+		return *this;
+	}
+
+	BoxDef& BoxDef::setSensor(bool sensor) {
+		m_sensor = sensor;
+		return *this;
+	}
+
+	/*
+	 * class Box
+	 */
+
 	bool Box::testPoint(const Transform& tx, const Vec3& p) const {
 		Transform world = mul(tx, local);
 		Vec3 p0 = mult(world, p);

@@ -156,8 +156,8 @@ namespace phew {
 
 			Body(const BodyDef& def, Scene* scene);
 
-			void CalculateMassData();
-			void SynchronizeProxies();
+			void calculateMassData();
+			void synchronizeProxies();
 	};
 
 	struct BodyDef {
