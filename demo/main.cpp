@@ -20,7 +20,7 @@
 #include "clock.hpp"
 #include "renderer.hpp"
 
-void UpdateScene(Scene& scene, f32 time, f32 dt) {
+void updateScene(Scene& scene, f32 time, f32 dt) {
 	static f32 accumulator = 0;
 	accumulator += time;
 
@@ -40,6 +40,7 @@ int main() {
 	Clock clock;
 	float dt = 1.0f / 60.0f;
 	Scene scene(dt);
+	bool printDone = true;
 
 	scene.setAllowSleep(true);
 	scene.setEnableFriction(true);
@@ -58,11 +59,16 @@ int main() {
 	while (!renderer->shouldQuit()) {
 
 		f32 time = clock.Start();
-		UpdateScene(scene, time, dt);
+		updateScene(scene, time, dt);
+
+		if (!scene.isAnyAwake() && printDone && count >= 200) {
+			printDone = false;
+			printf("Reached stable state.\n");
+		}
 
 		acc += dt;
 
-		if (acc > 0.3f && (count < 50)) {
+		if (acc > 0.1f && (count < 200)) {
 			acc = 0;
 			count ++;
 

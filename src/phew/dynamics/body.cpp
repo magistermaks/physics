@@ -40,10 +40,12 @@ namespace phew {
 		m_linearDamping = def.linearDamping;
 		m_angularDamping = def.angularDamping;
 
-		if (def.bodyType == eDynamicBody)
-			m_flags |= Body::eDynamic;
+		bool initialAwake = false;
 
-		else {
+		if (def.bodyType == eDynamicBody) {
+			m_flags |= Body::eDynamic;
+			initialAwake = def.awake;
+		} else {
 			if (def.bodyType == eStaticBody) {
 				m_flags |= Body::eStatic;
 				loadIdentity(m_linearVelocity);
@@ -54,11 +56,12 @@ namespace phew {
 
 			else if (def.bodyType == eKinematicBody) {
 				m_flags |= Body::eKinematic;
+				initialAwake = def.awake;
 			}
 		}
 
 		if (def.allowSleep) m_flags |= eAllowSleep;
-		if (def.awake) m_flags |= eAwake;
+		if (initialAwake) m_flags |= eAwake;
 		if (def.active) m_flags |= eActive;
 		if (def.lockAxisX) m_flags |= eLockAxisX;
 		if (def.lockAxisY) m_flags |= eLockAxisY;

@@ -42,8 +42,9 @@ namespace phew {
 	void Stack::reserve(u32 size) {
 		assert(!m_index);
 
-		if (size == 0)
+		if (size == 0) {
 			return;
+		}
 
 		if (size >= m_stackSize) {
 			if (m_memory) memFree(m_memory);
@@ -65,12 +66,11 @@ namespace phew {
 
 		StackEntry* entry = m_entries + m_entryCount;
 		entry->size = size;
-
 		entry->data = m_memory + m_index;
-		m_index += size;
 
+		m_index += size;
 		m_allocation += size;
-		++m_entryCount;
+		m_entryCount ++;
 
 		return entry->data;
 	}

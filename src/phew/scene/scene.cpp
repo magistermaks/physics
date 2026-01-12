@@ -44,27 +44,31 @@ namespace phew {
 	}
 
 	void Scene::step() {
+
+		m_anyAwake = false;
+
 		if (m_newBox) {
 			m_contactManager.m_broadphase.updatePairs();
 			m_newBox = false;
+			m_anyAwake = true;
 		}
 
 		m_contactManager.testCollisions();
 
-		for (Body* body = m_bodyList; body; body = body->m_next)
+		for (Body* body = m_bodyList; body; body = body->m_next) {
 			body->m_flags &= ~Body::eIsland;
+		}
 
 		// Size the stack island, pick worst case size
-		m_stack.reserve(
-			sizeof(Body*) * m_bodyCount + sizeof(VelocityState) * m_bodyCount + sizeof(ContactConstraint*) * m_contactManager.m_contactCount + sizeof(ContactConstraintState) * m_contactManager.m_contactCount + sizeof(Body*) * m_bodyCount);
+		m_stack.reserve(sizeof(Body*) * m_bodyCount + sizeof(VelocityState) * m_bodyCount + sizeof(ContactConstraint*) * m_contactManager.m_contactCount + sizeof(ContactConstraintState) * m_contactManager.m_contactCount + sizeof(Body*) * m_bodyCount);
 
 		Island island;
 		island.m_bodyCapacity = m_bodyCount;
 		island.m_contactCapacity = m_contactManager.m_contactCount;
-		island.m_bodies = (Body**) m_stack.allocate(sizeof(Body*) * m_bodyCount);
-		island.m_velocities = (VelocityState*) m_stack.allocate(sizeof(VelocityState) * m_bodyCount);
-		island.m_contacts = (ContactConstraint**) m_stack.allocate(sizeof(ContactConstraint*) * island.m_contactCapacity);
-		island.m_contactStates = (ContactConstraintState*) m_stack.allocate(sizeof(ContactConstraintState) * island.m_contactCapacity);
+		island.m_bodies = m_stack.alloc<Body*>(m_bodyCount);
+		island.m_velocities = m_stack.alloc<VelocityState>(m_bodyCount);
+		island.m_contacts = m_stack.alloc<ContactConstraint*>(island.m_contactCapacity);
+		island.m_contactStates = m_stack.alloc<ContactConstraintState>(island.m_contactCapacity);
 		island.m_allowSleep = m_allowSleep;
 		island.m_enableFriction = m_enableFriction;
 		island.m_bodyCount = 0;
@@ -75,9 +79,11 @@ namespace phew {
 
 		// Build each active island and then solve each built island
 		i32 stackSize = m_bodyCount;
-		Body** stack = (Body**) m_stack.allocate(sizeof(Body*) * stackSize);
+		Body** stack = m_stack.alloc<Body*>(stackSize);
+
 		for (Body* seed = m_bodyList; seed; seed = seed->m_next) {
-			// Seed cannot be apart of an island already
+
+			// Seed cannot be a part of an island already
 			if (seed->m_flags & Body::eIsland) continue;
 
 			// Seed must be awake
@@ -92,7 +98,7 @@ namespace phew {
 			island.m_bodyCount = 0;
 			island.m_contactCount = 0;
 
-			// Mark seed as apart of island
+			// Mark seed as apart from island
 			seed->m_flags |= Body::eIsland;
 
 			// Perform DFS on constraint graph
@@ -106,27 +112,24 @@ namespace phew {
 
 				// Do not search across static bodies to keep island
 				// formations as small as possible, however the static
-				// body itself should be apart of the island in order
+				// body itself should be a part of the island in order
 				// to properly represent a full contact
-				if (body->m_flags & Body::eStatic)
+				if (body->m_flags & Body::eStatic) {
 					continue;
+				}
 
 				// Search all contacts connected to this body
-				ContactEdge* contacts = body->m_contactList;
-				for (ContactEdge* edge = contacts; edge; edge = edge->next) {
+				for (ContactEdge* edge = body->m_contactList; edge; edge = edge->next) {
 					ContactConstraint* contact = edge->constraint;
 
 					// Skip contacts that have been added to an island already
-					if (contact->m_flags & ContactConstraint::eIsland)
-						continue;
+					if (contact->m_flags & ContactConstraint::eIsland) continue;
 
 					// Can safely skip this contact if it didn't actually collide with anything
-					if (!(contact->m_flags & ContactConstraint::eColliding))
-						continue;
+					if (!(contact->m_flags & ContactConstraint::eColliding)) continue;
 
 					// Skip sensors
-					if (contact->A->sensor || contact->B->sensor)
-						continue;
+					if (contact->A->sensor || contact->B->sensor) continue;
 
 					// Mark island flag and add to island
 					contact->m_flags |= ContactConstraint::eIsland;
@@ -135,8 +138,7 @@ namespace phew {
 					// Attempt to add the other body in the contact to the island
 					// to simulate contact awakening propogation
 					Body* other = edge->other;
-					if (other->m_flags & Body::eIsland)
-						continue;
+					if (other->m_flags & Body::eIsland) continue;
 
 					assert(stackCount < stackSize);
 
@@ -155,8 +157,9 @@ namespace phew {
 			for (i32 i = 0; i < island.m_bodyCount; i++) {
 				Body* body = island.m_bodies[i];
 
-				if (body->m_flags & Body::eStatic)
+				if (body->m_flags & Body::eStatic) {
 					body->m_flags &= ~Body::eIsland;
+				}
 			}
 		}
 
@@ -168,9 +171,7 @@ namespace phew {
 
 		// Update the broadphase AABBs
 		for (Body* body = m_bodyList; body; body = body->m_next) {
-			if (body->m_flags & Body::eStatic)
-				continue;
-
+			if (body->m_flags & Body::eStatic) continue;
 			body->synchronizeProxies();
 		}
 
@@ -179,9 +180,24 @@ namespace phew {
 
 		// Clear all forces
 		for (Body* body = m_bodyList; body; body = body->m_next) {
+			m_anyAwake |= (body->m_flags & Body::eAwake);
 			loadIdentity(body->m_force);
 			loadIdentity(body->m_torque);
 		}
+	}
+
+	void Scene::runUntilStable() {
+		while (true) {
+			step();
+
+			if (!isAnyAwake()) {
+				return;
+			}
+		}
+	}
+
+	bool Scene::isAnyAwake() const {
+		return m_anyAwake;
 	}
 
 	Body* Scene::createBody(const BodyDef& def) {
@@ -189,14 +205,15 @@ namespace phew {
 		new (body) Body(def, this);
 
 		// Add body to scene bodyList
-		body->m_prev = NULL;
+		body->m_prev = nullptr;
 		body->m_next = m_bodyList;
 
-		if (m_bodyList)
+		if (m_bodyList) {
 			m_bodyList->m_prev = body;
+		}
 
 		m_bodyList = body;
-		++m_bodyCount;
+		m_bodyCount ++;
 
 		return body;
 	}

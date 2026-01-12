@@ -69,6 +69,18 @@ namespace phew {
 			// timestep is not supported.
 			void step();
 
+			/**
+			 * Run the simulation until all the objects
+			 * stop moving and are set asleep.
+			 */
+			void runUntilStable();
+
+			/**
+			 * Check until all objects in the scene
+			 * are asleep.
+			 */
+			bool isAnyAwake() const;
+
 			// Construct a new rigid body. The BodyDef can be reused at the user's
 			// discretion, as no reference to the BodyDef is kept.
 			Body* createBody(const BodyDef& def);
@@ -140,6 +152,7 @@ namespace phew {
 			ContactManager m_contactManager;
 			PagedAllocator m_boxAllocator;
 
+			bool m_anyAwake = false;
 			i32 m_bodyCount;
 			Body* m_bodyList;
 

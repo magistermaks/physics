@@ -49,14 +49,20 @@ namespace phew {
 			i32 m_entryCapacity;
 			u32 m_stackSize;
 
+			void* allocate(i32 size);
+
 		public:
 
 			Stack();
 			~Stack();
 
 			void reserve(u32 size);
-			void* allocate(i32 size);
 			void free(void* data);
+
+			template <typename T>
+			T* alloc(i32 count = 1) {
+				return static_cast<T*>(allocate(sizeof(T) * count));
+			}
 	};
 
 	class Heap {
